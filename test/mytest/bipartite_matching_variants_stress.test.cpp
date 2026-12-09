@@ -2,7 +2,7 @@
 #include "library/template.hpp"
 #include "library/random/base.hpp"
 #include "library/datastructure/bit_array.hpp"
-#include "library/flow/bipartite.hpp"
+#include "library/flow/bipartite_matching.hpp"
 #include "library/flow/bipartite_matching_dense.hpp"
 #include "library/flow/rank_maximal_bipartite_matching.hpp"
 
@@ -18,7 +18,7 @@ void test_dense() {
         For(i, n1) For(j, n2) if (RNG(0, 100) < p) adj[i][j] = 1, G.add(i, n1 + j);
         G.build();
         Bipartite_Matching_Dense<BS> D(adj, n1, n2);
-        BipartiteMatching<decltype(G)> B(G);
+        Bipartite_Matching<decltype(G)> B(G);
         auto M = D.matching();
         assert(len(M) == len(B.matching()));
         vector<int> u1(n1), u2(n2);

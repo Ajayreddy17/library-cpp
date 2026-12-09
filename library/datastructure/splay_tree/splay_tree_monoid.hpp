@@ -41,7 +41,7 @@ struct Node_Monoid {
         }
     }
 
-    void prop() {
+    void push() {
         if (rev) {
             if (l) {
                 l->rev ^= 1;
@@ -57,8 +57,8 @@ struct Node_Monoid {
         }
     }
 
-    // Anything called other than update or prop is assumed to be after the splay operation. 
-    // Therefore, it can be assumed that update and prop have already been applied at that point
+    // Anything called other than update or push is assumed to be after the splay operation. 
+    // Therefore, it can be assumed that update and push have already been applied at that point
     X get() { return x; }
     void set(const X &xx) {
         x = xx;

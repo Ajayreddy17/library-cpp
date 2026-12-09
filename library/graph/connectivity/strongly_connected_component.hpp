@@ -62,9 +62,15 @@ Graph<int, 1> scc_dag(const GT& G, int nc, const vector<int>& comp) {
         if (x == y) continue;
         edges[x].emplace_back(y);
     }
+    vector<bool> used(nc);
     For(c, nc) {
-        settify(edges[c]);
-        for (auto&& to : edges[c]) DAG.add(c, to);
+        // dedup in O(deg) without sorting
+        for (auto&& to : edges[c]) {
+            if (used[to]) continue;
+            used[to] = 1;
+            DAG.add(c, to);
+        }
+        for (auto&& to : edges[c]) used[to] = 0;
     }
     DAG.build();
     return DAG;

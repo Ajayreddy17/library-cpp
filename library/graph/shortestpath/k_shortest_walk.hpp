@@ -10,6 +10,7 @@ namespace mitsuha{
 template <typename T, typename GT, int NODES>
 vector<T> K_shortest_walk(GT &G, int s, int t, int K) {
     static_assert(GT::is_directed);
+    if (K == 0) return {};
     int N = G.N;
     auto RG = reverse_graph(G);
     auto [dist, par] = dijkstra<T, decltype(RG)>(RG, t);

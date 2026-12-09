@@ -206,6 +206,12 @@ struct Uncompressed_Wavelet_Matrix {
         return ans;
     }
 
+    // k-th largest (0-indexed) in [L, R)
+    Y kth_largest(int L, int R, int k) const {
+        assert(0 <= k && k < R - L);
+        return kth(L, R, R - L - 1 - k);
+    }
+
     // {k-th smallest, product of the k smallest}; k = R - L gives {INF, prod_all}
     // ties are taken in index order
     pair<Y, T> kth_value_and_prod(int L, int R, int k) const {
@@ -294,8 +300,14 @@ struct Uncompressed_Wavelet_Matrix {
         return {y, cnt, t};
     }
 
-    // smallest y with check(y, cnt, prod) over the union of LR x [y, limit); {0, all} if check(0, ...).
+    // smallest y with check(y, cnt, prod) over [L, R) x [y, limit); {0, all} if check(0, ...).
     // check monotone, check(limit, 0, unit) true.
+    template <typename F>
+    tuple<Y, int, T> min_left(int L, int R, F check) const {
+        return min_left_many({{L, R}}, check);
+    }
+
+    // same over the union of the ranges in LR
     // https://qoj.ac/contest/1047/problem/5094
     template <typename F>
     tuple<Y, int, T> min_left_many(vector<pair<int, int>> LR, F check) const {
@@ -366,6 +378,7 @@ struct Compressed_Wavelet_Matrix {
     int idx(Y y) const { return lower_bound(key.begin(), key.end(), y) - key.begin(); }
 
     Y kth(int L, int R, int k) const { return key[wm.kth(L, R, k)]; }
+    Y kth_largest(int L, int R, int k) const { return key[wm.kth_largest(L, R, k)]; }
 
     template <bool upper>
     Y median(int L, int R) const { return key[wm.template median<upper>(L, R)]; }

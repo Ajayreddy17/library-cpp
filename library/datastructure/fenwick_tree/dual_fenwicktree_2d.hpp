@@ -81,7 +81,6 @@ private:
         int LID = indptr[i], n = indptr[i + 1] - indptr[i];
         auto it = keyY.begin() + LID;
         int j = lower_bound(it, it + n, y) - it;
-        vector<int> Y_sub = {it, it + n};
         while (j < n) { val = G::op(val, dat[LID + j]), j = nxt(j); }
         return val;
     }

@@ -2,6 +2,7 @@
 #define AJAY_LAZY_SEGMENT_TREE
 
 #include "library/util/update_proxy_object.hpp"
+#include "library/type_traits/type_traits.hpp"
 
 namespace mitsuha{
 // Source: https://github.com/maspypy/library/blob/main/ds/segtree/lazy_segtree.hpp
@@ -165,7 +166,10 @@ private:
         if (k < size) laz[k] = MA::op(laz[k], a);
     }
     void push(int k) {
-        if (laz[k] == MA::unit()) return;
+        // Early exit is only an optimization: skipped when A has no operator==.
+        if constexpr (is_eq_comparable<A>::value) {
+            if (laz[k] == MA::unit()) return;
+        }
         apply_at(2 * k, laz[k]), apply_at(2 * k + 1, laz[k]);
         laz[k] = MA::unit();
     }

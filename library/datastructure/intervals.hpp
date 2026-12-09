@@ -1,6 +1,8 @@
 #ifndef AJAY_INTERVALS
 #define AJAY_INTERVALS
 
+#include "library/util/call_with_end.hpp"
+
 #include "library/datastructure/fastset.hpp"
 
 namespace mitsuha {
@@ -35,16 +37,18 @@ struct Intervals_Fast {
     }
 
     // [L, R) information in this interval
-    // f(l, r, x)
+    // f(l, r, x) or f(l, r, x, end); stopping early (end = true) needs ERASE = false
     template <typename F>
     void enumerate_range(int L, int R, F f, bool ERASE = false) {
         assert(LLIM <= L && L <= R && R <= RLIM);
         if (L == R) return;
+        bool end = false;
         if (!ERASE) {
             int l = ss.prev(L);
             while (l < R) {
                 int r = ss.next(l + 1);
-                f(max(l, L), min(r, R), dat[l]);
+                call_with_end(f, end, max(l, L), min(r, R), dat[l]);
+                if (end) return;
                 l = r;
             }
             return;
@@ -65,7 +69,8 @@ struct Intervals_Fast {
         while (p < R) {
             int q = ss.next(p + 1);
             T x = dat[p];
-            f(p, q, x);
+            call_with_end(f, end, p, q, x);
+            assert(!end && "enumerate_range: stopping early is not supported with ERASE = true");
             if (dat[p] != none_val) --total_num, total_len -= q - p;
             ss.erase(p);
             p = q;
@@ -132,16 +137,19 @@ struct Intervals {
     }
 
     // [L, R) information in this interval
-    // f(l, r, x)
+    // f(l, r, x) or f(l, r, x, end); stopping early (end = true) needs ERASE = false
     template <typename F>
     void enumerate_range(X L, X R, F f, bool ERASE = false) {
         assert(LLIM <= L && L <= R && R <= RLIM);
+        if (L == R) return;
+        bool end = false;
         if (!ERASE) {
             auto it = prev(dat.upper_bound(L));
             while ((*it).first < R) {
                 auto it2 = next(it);
-                f(max((*it).first, L), min((*it2).first, R), (*it).second);
+                call_with_end(f, end, max((*it).first, L), min((*it2).first, R), (*it).second);
                 it = it2;
+                if (end) break;
             }
             return;
         }
@@ -161,7 +169,8 @@ struct Intervals {
             if ((*p).first >= R) break;
             auto q = next(p);
             T t = (*p).second;
-            f((*p).first, (*q).first, t);
+            call_with_end(f, end, (*p).first, (*q).first, t);
+            assert(!end && "enumerate_range: stopping early is not supported with ERASE = true");
             if (t != none_val) --total_num, total_len -= (*q).first - (*p).first;
             p = dat.erase(p);
         }

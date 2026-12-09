@@ -7,11 +7,14 @@ namespace mitsuha{
 // S[x] = len(xth list), f(i, j) = lists[i][j]
 // Assume all elem in all lists were sorted in one list and resized as K
 // starting ret[i] elems in list[i] were in those K elems
+// MINIMIZE = true: lists sorted ascending, take the K smallest
+// MINIMIZE = false: lists sorted descending, take the K largest
 // O(N * (logN + logK))
-template <typename T, typename F>
+template <typename T, bool MINIMIZE = true, typename F>
 vector<long long> nth_element_from_sorted_lists(vector<long long> S, long long K, F f, int k = 0) {
+    static_assert(is_same_v<T, int> || is_same_v<T, long long> || is_same_v<T, int128>);
     long long N = len(S);
-    long long sm = 0;
+    int128 sm = 0;
     for (auto& x: S) sm += x >> k;
     assert(0 <= K && K <= sm);
     if (K == 0) return vector<long long>(N, 0);
@@ -22,11 +25,13 @@ vector<long long> nth_element_from_sorted_lists(vector<long long> S, long long K
 
     auto g = [&](int i, long long j) -> T {
         j = ((j + 1) << k) - 1;
-        return (j >= S[i] ? (numeric_limits<T>::max() / 2) : f(i, j));
+        if (j >= S[i]) return numeric_limits<T>::max() / 2;
+        T x = f(i, j);
+        return (MINIMIZE ? x : -x);
     };
     vector<long long> A(N);
     if (K > row) {
-        A = nth_element_from_sorted_lists<T>(S, (K - row) / 2, f, k + 1);
+        A = nth_element_from_sorted_lists<T, MINIMIZE>(S, (K - row) / 2, f, k + 1);
         for (auto& a: A) a *= 2;
         K = K - (K - row) / 2 * 2;
     }

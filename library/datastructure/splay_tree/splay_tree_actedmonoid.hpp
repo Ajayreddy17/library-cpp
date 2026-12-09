@@ -10,6 +10,8 @@ template <typename ActedMonoid>
 struct Node_AM {
     using Monoid_A = typename ActedMonoid::Monoid_A;
     using Monoid_X = typename ActedMonoid::Monoid_X;
+    // reverse() swaps children without reversing prod, so X must be commutative
+    static_assert(Monoid_X::commute);
     using A = typename Monoid_A::value_type;
     using X = typename Monoid_X::value_type;
     using value_type = X;
@@ -43,7 +45,7 @@ struct Node_AM {
         }
     }
 
-    void prop() {
+    void push() {
         if (lazy != Monoid_A::unit()) {
             if (l) { l->apply(lazy); }
             if (r) { r->apply(lazy); }
@@ -56,8 +58,8 @@ struct Node_AM {
         }
     }
 
-    // Anything called other than update or prop is assumed to be after the splay operation. 
-    // Therefore, it is safe to assume that update and prop have already been applied at that point.
+    // Anything called other than update or push is assumed to be after the splay operation. 
+    // Therefore, it is safe to assume that update and push have already been applied at that point.
     X get() { return x; }
     void set(const X &xx) {
         x = xx;

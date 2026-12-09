@@ -12,8 +12,8 @@ void test() {
 
         vector<vector<int>> AA;
         AA.emplace_back(vector<int>(N, 10));
-        Dynamic_Lazy_SegTree<AM, true> X(
-                500000, 0, N, [](long long l, long long r) -> P { return {10 * (r - l), 10}; });
+        auto def = [](long long l, long long r) -> P { return {10 * (r - l), 10}; };
+        Dynamic_Lazy_SegTree<AM, true, decltype(def)> X(0, N, def);
         using np = typename decltype(X)::np;
 
         int Q = RNG(1, 1000);

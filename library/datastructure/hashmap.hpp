@@ -1,6 +1,8 @@
 #ifndef AJAY_HASHMAP
 #define AJAY_HASHMAP
 
+#include "library/util/call_with_end.hpp"
+
 namespace mitsuha{
 // Source: https://github.com/maspypy/library/blob/main/ds/hashmap.hpp
 // unsigned long long -> Val
@@ -33,10 +35,14 @@ struct HashMap {
         return used[i] && key[i] == k;
     }
 
-    // f(key, val)
+    // f(key, val) or f(key, val, end)
     template <typename F>
     void enumerate(F f) {
-        For(i, len(used)) if (used[i]) f(key[i], val[i]);
+        bool end = false;
+        For(i, len(used)) {
+            if (used[i]) call_with_end(f, end, key[i], val[i]);
+            if (end) break;
+        }
     }
 
     vector<pair<unsigned long long, Val>> enumerate(bool sorted = true) {

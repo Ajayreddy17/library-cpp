@@ -99,6 +99,11 @@ struct CHT_xy {
         empty = true;
         cht_min.clear();
         cht_max.clear();
+        MP.clear();
+        amax = -numeric_limits<T>::max() / 2, amin = numeric_limits<T>::max() / 2;
+        bmax = -numeric_limits<T>::max() / 2, bmin = numeric_limits<T>::max() / 2;
+        amax_idx = -1, amin_idx = -1;
+        bmax_idx = -1, bmin_idx = -1;
     }
     void add(T a, T b, int i = -1) {
         empty = false;

@@ -13,6 +13,7 @@ namespace mitsuha{
 template <typename GT>
 vector<int> find_vertex_cover(GT G, int K) {
     int N = G.N;
+    if (N == 0) return {};
     vector<vector<bool>> adj(N, vector<bool>(N));
     for (auto& e: G.edges) {
         assert(e.frm != e.to);

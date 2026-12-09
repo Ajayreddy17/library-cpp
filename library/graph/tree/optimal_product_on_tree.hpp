@@ -13,7 +13,7 @@ namespace mitsuha{
 // https://atcoder.jp/contests/agc023/tasks/agc023_f
 // https://qoj.ac/problem/6561
 // not abstract enough: maybe x<=y iff xy<=yx is needed?
-template <typename TREE, typename Monoid, bool MINIMIZE, typename F>
+template <typename TREE, typename Monoid, typename F>
 pair<vector<int>, typename Monoid::value_type> optimal_product_on_tree(TREE& tree, vector<typename Monoid::value_type> A, F compare) {
     const int N = tree.N;
     const int root = tree.V[0];

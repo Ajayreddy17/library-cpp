@@ -8,6 +8,7 @@ namespace mitsuha{
 // set and multiply functions
 template <typename Monoid, typename XY = long long, bool SMALL_X = false>
 struct SegTree_2D {
+    static_assert(!SMALL_X || is_same_v<XY, int>);
     using MX = Monoid;
     using S = typename MX::value_type;
     static_assert(MX::commute);

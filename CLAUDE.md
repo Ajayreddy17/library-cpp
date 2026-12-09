@@ -20,6 +20,23 @@ Personal competitive-programming library (C++20). Only user: me.
 - Infinity: `iinf` (int) / `linf` (long long); for a template parameter `T` write
   `numeric_limits<T>::max() / 2` (there is no `infty<T>`; maspy's `infty<T>` converts to these).
 - `Tree<GT> T(G)` — root 0, HLD on by default; use `T.lca` / `T.la` (no `LCA` / `LA`).
+- Comments: one line per function / struct, saying what it does. No second line, no notes on
+  extra features, usage tips or implementation reasons.
+
+## Interface conventions
+
+Agreed one family at a time; a header not listed here is not converted yet.
+
+- Binary search: positions first, predicate last: `max_right(L, check)`, `min_left(R, check)`.
+- Predicate argument (`library/util/check.hpp`): one struct named `<function>_arg`, nested in
+  the structure, with named fields and a conversion to the aggregate, so `check(prod)` still
+  works. Users write `[&](decltype(ds)::max_right_arg q) { ... q.R, q.prod ... }` (a typed
+  parameter, so the editor lists the fields; `auto q` compiles but gets no completion, and a
+  library-internal `auto e` would receive the struct, so type it). Declare
+  `template <check_fn<max_right_arg> F>`: a wrong predicate fails at the caller's line.
+  Converted: `FenwickTree` (`max_right_arg {R, prod}`, `min_left_arg {L, prod}`).
+- Element proxies (`ft[i]`): a nested class or `UpdateProxyObject`, never a class local to
+  `operator[]` (its members would all be compiled, e.g. `%=` with modint).
 
 ## Porting from maspypy (github.com/maspypy/library)
 
@@ -52,6 +69,8 @@ as the first line inside `namespace mitsuha{`.
 | `#include "other/io.hpp"` | `#include "library/io/io2.hpp"` |
 | `Yes(c)` / `No(c)` / `YES(c)` / `NO(c)` | `print(Yes[c])` / `print(Yes[!(c)])` / `print(YES[c])` / `print(YES[!(c)])` |
 | `seg.max_right(check, l)` / `seg.min_left(check, r)` | `seg.max_right(l, check)` / `seg.min_left(r, check)` |
+| fenwick `max_right(check, L = 0)` / `min_left(check, R)` | `max_right(L, check)` / `min_left(R, check)` (L is required) |
+| fenwick `max_right_with_index(check, L)`, `check(i, x)` | `max_right(L, check)` with `check(decltype(ft)::max_right_arg q)`: `i` = `q.R`, `x` = `q.prod` |
 | wavelet `max_right(check, L, R)` / `max_right_many(check, LR)` / `min_left_many(check, LR)` | `max_right(L, R, check)` / `max_right_many(LR, check)` / `min_left_many(LR, check)` |
 | slope trick `add_a_minus_x(a)` / `add_x_minus_a(a)` | `add_left(a)` / `add_right(a)` |
 | `flow/min_cost_flow.hpp` | `flow/mincostflow.hpp` (`Min_Cost_Flow`) |
@@ -81,7 +100,7 @@ maspy template helpers → ours (no compat header; include the util you use):
 | maspy | ours |
 |---|---|
 | `popcnt(x)`, `topbit(x)`, `lowbit(x)` | `popcount(x)`, `msb(x)`, `lsb(x)` — `library/util/bit_utils.hpp` |
-| `bit_reverse(x)` | `bit_reverse(x)` — `library/util/bit_utils.hpp` |
+| `bit_reverse(x)`, `full_mask(n)` | same names — `library/util/bit_utils.hpp` |
 | `all_bit(s)`, `all_subset(s)` | `all_setbit(s)`, `all_subset(s)` — `library/util/subset_iter.hpp` |
 | `POP(que)` (deque / vector / any priority_queue) | `POP(que)` — `library/util/pop.hpp` |
 | `binary_search(check, ok, ng)` | `binary_search<LastTrue / FirstTrue / ...>(l, r, f)` — `library/util/binary_serch.hpp` |
@@ -94,15 +113,14 @@ maspy template helpers → ours (no compat header; include the util you use):
 
 ## Tests
 
-- `test/**/*.test.cpp`, verified by oj-verify on CI (`-std=c++17`, `shell/verify-g++`).
+- `test/**/*.test.cpp`, verified by oj-verify on CI (`-std=c++20`, `shell/verify-g++`).
   Library Checker, AOJ and yukicoder (`YUKICODER_TOKEN` repo secret, passed in `verify.yml`).
   Yukicoder tests live in `test/yukicoder/`, converted from maspy's `test/3_yukicoder/`.
 - Self-checking stress tests go in `test/mytest/` with `PROBLEM` = Library Checker
   `aplusb`: run randomized asserts in `main`, then solve a+b.
 - CI only re-verifies tests whose dependencies changed, so a broken old test can look green.
-- Code is written for C++20, but CI verifies with `-std=c++17`, so headers must also build there.
-  Check with `-std=c++17` locally too: it catches missing includes that C++20's deferred
-  `name<T>(...)` lookup hides.
+- C++20 throughout (CI: `-std=c++20` in `.verify-helper/config.toml`); concepts and
+  `requires` are fine.
 - Local machine is ARM Mac (g++-14): `template.hpp` has `#pragma GCC target("avx2")`,
   so compile against a pragma-free copy of the template. Don't run binaries with
   `-DLOCAL` from the repo — it freopens `input.txt`/`output.txt`/`error.txt` in the cwd.

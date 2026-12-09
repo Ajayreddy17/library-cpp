@@ -1,6 +1,8 @@
 #ifndef AJAY_DYNAMIC_SEGTREE
 #define AJAY_DYNAMIC_SEGTREE
 
+#include "library/util/call_with_end.hpp"
+
 namespace mitsuha{
 // Source: https://github.com/maspypy/library/blob/main/ds/segtree/dynamic_segtree.hpp
 // Depending on the situation, there is also sparse 
@@ -91,22 +93,23 @@ struct Dynamic_SegTree {
         return min_left_rec(root, check, L0, R0, R, x);
     }
 
-    // (idx, val)
+    // f(idx, val) or f(idx, val, end)
     template <typename F>
     void enumerate(np root, F f) {
         if (!root) return;
+        bool end = false;
         auto dfs = [&](auto &dfs, np c, long long l, long long r) -> void {
             if (!c) return;
             if (r - l == 1) {
-                f(l, c->x);
+                call_with_end(f, end, l, c->x);
                 return;
             }
             long long m = (l + r) / 2;
             dfs(dfs, c->l, l, m);
+            if (end) return;
             dfs(dfs, c->r, m, r);
         };
         dfs(dfs, root, L0, R0);
-        return;
     }
 
     void reset() { pid = 0; }
@@ -202,7 +205,7 @@ private:
     long long min_left_rec(np c, const F &check, long long l, long long r, long long qr, X &x) {
         if (qr <= l) return L0;
         if (r <= qr && check(MX::op(c->x, x))) {
-            x = MX::op(x, c->x);
+            x = MX::op(c->x, x);
             return L0;
         }
         if (r == l + 1) return r;

@@ -271,7 +271,7 @@ private:
             Cost d = -dual_dist[source].first;
             flow += c;
             cost += c * d;
-            if (prev_cost_per_flow == d) { result.pop_back(); }
+            if (len(result) > 1 && prev_cost_per_flow == d) { result.pop_back(); }
             result.push_back({flow, cost});
             prev_cost_per_flow = d;
         }

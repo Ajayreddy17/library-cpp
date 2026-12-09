@@ -3,7 +3,7 @@
 
 #include "library/monoid/monoid_min.hpp"
 #include "library/datastructure/sparse_table/static_rmq.hpp"
-#include "library/datastructure/segment_tree/segtree.hpp"
+#include "library/datastructure/segment_tree/range_min.hpp"
 
 namespace mitsuha{
 // Source: https://github.com/maspypy/library/blob/main/string/suffix_array.hpp
@@ -17,7 +17,7 @@ struct Suffix_Array {
     vector<int> ISA;
     vector<int> LCP;
     using Mono = Monoid_Min<int>;
-    using SegType = conditional_t<USE_SPARSE_TABLE, Static_RMQ<Mono>, SegTree<Mono>>;
+    using SegType = conditional_t<USE_SPARSE_TABLE, Static_RMQ<Mono>, Range_Min<int>>;
     SegType seg;
     bool build_seg;
 

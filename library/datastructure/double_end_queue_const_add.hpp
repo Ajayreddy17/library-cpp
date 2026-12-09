@@ -1,6 +1,8 @@
 #ifndef AJAY_DOUBLE_END_QUEUE_CONST_ADD
 #define AJAY_DOUBLE_END_QUEUE_CONST_ADD
 
+#include "library/util/call_with_end.hpp"
+
 namespace mitsuha{
 // Source: https://github.com/maspypy/library/blob/main/ds/double_ended_queue_const_add.hpp
 // Let’s enable full summation as well
@@ -56,7 +58,11 @@ struct Double_End_Queue_Const_Add {
 
     template <typename F>
     void enumerate_all(F f) {
-        for (auto& x : dat) f(x + add);
+        bool end = false;
+        for (auto& x : dat) {
+            call_with_end(f, end, x + add);
+            if (end) return;
+        }
     }
 
 private:

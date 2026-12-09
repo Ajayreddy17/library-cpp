@@ -1,6 +1,8 @@
 #ifndef AJAY_TREE
 #define AJAY_TREE
 
+#include "library/util/call_with_end.hpp"
+
 #include "library/graph/base.hpp"
 
 namespace mitsuha{
@@ -198,9 +200,16 @@ struct Tree {
     }
 
     template <typename F>
-    void for_each_child(int v, const F &f) const {
-        for (int k = LID[v] + 1; k < RID[v]; k = RID[V[k]]) f(V[k]);
+    void enumerate_child(int v, F f) const {
+        bool end = false;
+        for (int k = LID[v] + 1; k < RID[v]; k = RID[V[k]]) {
+            call_with_end(f, end, V[k]);
+            if (end) return;
+        }
     }
+
+    template <typename F>
+    void for_each_child(int v, F f) const { enumerate_child(v, f); }
 
     vector<int> collect_subtree(int v) const { return {V.begin() + LID[v], V.begin() + RID[v]}; }
 

@@ -2,8 +2,7 @@
 
 Headers:
 
-- [`flow/bipartite.hpp`](../bipartite.hpp) — `BipartiteMatching`
-- [`flow/bipartite_matching.hpp`](../bipartite_matching.hpp) — `Bipartite_Matching`, same algorithm, maspy names
+- [`flow/bipartite_matching.hpp`](../bipartite_matching.hpp) — `Bipartite_Matching`
 - [`flow/bipartite_matching_dense.hpp`](../bipartite_matching_dense.hpp)
 - [`flow/rank_maximal_bipartite_matching.hpp`](../rank_maximal_bipartite_matching.hpp)
 - [`graph/coloring/bipartite_edge_coloring.hpp`](../../graph/coloring/bipartite_edge_coloring.hpp)
@@ -103,12 +102,12 @@ unit network of §2.
 
 ---
 
-## 5. `BipartiteMatching<GT>`
+## 5. `Bipartite_Matching<GT>`
 
 ```cpp
 Graph<int, 0> G(N);  /* G.add(u, v) */  G.build();
-BipartiteMatching<decltype(G)> BM(G);           // colors by bipartite_vertex_coloring (asserts bipartite)
-BipartiteMatching<decltype(G)> BM2(G, color);   // or give color[v] ∈ {0, 1}
+Bipartite_Matching<decltype(G)> BM(G);           // colors by bipartite_vertex_coloring (asserts bipartite)
+Bipartite_Matching<decltype(G)> BM2(G, color);   // or give color[v] ∈ {0, 1}
 ```
 
 | Member / method | Returns |
@@ -119,7 +118,7 @@ BipartiteMatching<decltype(G)> BM2(G, color);   // or give color[v] ∈ {0, 1}
 | `independent_set()` | max independent set (complement of the cover) |
 | `edge_cover()` | edge ids of a min edge cover (asserts no isolated vertex) |
 | `DM_decomposition()` | `{K, W}` (§6) |
-| `operator<<` | matching, cover, edge cover |
+| `debug_print()` | matching, cover, edge cover (with `FASTIO`) |
 
 The graph may be disconnected; each component is 2-colored. Example output on the
 figure's graph:

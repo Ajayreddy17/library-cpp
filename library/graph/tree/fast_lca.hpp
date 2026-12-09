@@ -10,21 +10,12 @@ namespace mitsuha{
 template <typename TREE>
 struct Fast_Lca {
     TREE& tree;
+    // seg[i] = LID of the parent of V[i + 1]; for LID[a] < LID[b],
+    // min over [LID[a], LID[b]) is LID[lca(a, b)]
     Sparse_Table<Monoid_Min<int>> seg;
-    vector<int> pos;
 
     Fast_Lca(TREE& tree) : tree(tree) {
-        int N = tree.N;
-        pos.resize(N);
-        vector<int> dat(2 * N);
-        For(v, N) {
-            int a = tree.ELID(v);
-            int b = tree.ERID(v);
-            pos[v] = a;
-            dat[a] = tree.LID[v];
-            dat[b] = (v == tree.V[0] ? -1 : tree.LID[tree.parent[v]]);
-        }
-        seg.build(dat);
+        seg.build(tree.N - 1, [&](int i) -> int { return tree.LID[tree.parent[tree.V[i + 1]]]; });
     }
 
     int dist(int a, int b) {
@@ -39,9 +30,10 @@ struct Fast_Lca {
     }
 
     int lca(int a, int b) {
-        int p = pos[a], q = pos[b];
-        if (p > q) swap(p, q);
-        return tree.V[seg.prod(p, q + 1)];
+        if (a == b) return a;
+        int l = tree.LID[a], r = tree.LID[b];
+        if (l > r) swap(l, r);
+        return tree.V[seg.prod(l, r)];
     }
 };
 } // namespace mitsuha

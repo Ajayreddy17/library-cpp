@@ -9,7 +9,7 @@
 | 3 | [Min cut](03_min_cut.md): extracting cuts, which edges lie in min cuts, Menger, Gomory–Hu tree | [`maxflow`](../maxflow.hpp)<br>[`gomory_hu_tree`](../gomory_hu_tree.hpp) |
 | 4 | [Lower bounds and circulations](04_lower_bounds.md): feasible circulation, s–t flow with lower bounds | [`maxflow_with_lowerbound`](../maxflow_with_lowerbound.hpp) |
 | 5 | [Modelling with max flow](05_flow_modelling.md): standard reductions, Dilworth, path cover, antichains | [`dag_path_cover`](../../graph/matching/dag_path_cover.hpp)<br>[`maximum_antichain`](../../graph/matching/maximum_antichain.hpp)<br>[`maximum_weighted_antichain`](../../graph/matching/maximum_weighted_antichain.hpp) |
-| 6 | [Bipartite matching](06_bipartite_matching.md): Berge, König, Hall, Hopcroft–Karp, covers, DM decomposition, dense and rank-maximal matching | [`bipartite`](../bipartite.hpp)<br>[`bipartite_matching`](../bipartite_matching.hpp)<br>[`bipartite_matching_dense`](../bipartite_matching_dense.hpp)<br>[`rank_maximal_bipartite_matching`](../rank_maximal_bipartite_matching.hpp)<br>[`bipartite_edge_coloring`](../../graph/coloring/bipartite_edge_coloring.hpp) |
+| 6 | [Bipartite matching](06_bipartite_matching.md): Berge, König, Hall, Hopcroft–Karp, covers, DM decomposition, dense and rank-maximal matching | [`bipartite_matching`](../bipartite_matching.hpp)<br>[`bipartite_matching_dense`](../bipartite_matching_dense.hpp)<br>[`rank_maximal_bipartite_matching`](../rank_maximal_bipartite_matching.hpp)<br>[`bipartite_edge_coloring`](../../graph/coloring/bipartite_edge_coloring.hpp) |
 | 7 | [Min cost flow](07_min_cost_flow.md): optimality conditions, potentials, successive shortest paths, cost slope | [`mincostflow`](../mincostflow.hpp) |
 | 8 | [b-flow and duality](08_b_flow_duality.md): supplies and demands, cost scaling, LP duality, potential problems | [`bflow`](../bflow.hpp)<br>[`dual_mcf`](../dual_mcf.hpp)<br>[`longest_shortest_path`](../longest_shortest_path.hpp) |
 | 9 | [Assignment, transportation and special structures](09_assignment_transportation.md) | [`hungarian`](../hungarian.hpp)<br>[`unbalanced_transportation`](../unbalanced_transportation.hpp)<br>[`convex_min_cost_flow`](../convex_min_cost_flow.hpp)<br>[`cyclic_b_flow`](../cyclic_b_flow.hpp)<br>[`min_cost_matching_on_line`](../min_cost_matching_on_line.hpp)<br>[`dynamic_mcf_on_line`](../dynamic_mcf_on_line.hpp) |
@@ -25,7 +25,7 @@
 | all-pairs min cut, undirected | `gomory_hu_tree` | 3 |
 | edge flow bounded below | `MaxFlow_With_LowerBound<Cap>` | 4 |
 | min chain cover / max antichain of a DAG or poset | `dag_path_cover`, `maximum_antichain`, `maximum_weighted_antichain` | 5 |
-| max bipartite matching, vertex cover, independent set, edge cover | `BipartiteMatching<GT>` | 6 |
+| max bipartite matching, vertex cover, independent set, edge cover | `Bipartite_Matching<GT>` | 6 |
 | which edges / vertices are in every / some max matching | `DM_decomposition()` | 6 |
 | dense bipartite graph given as bitsets | `Bipartite_Matching_Dense<BS>` | 6 |
 | matching that maximizes count of best-ranked edges first | `Rank_Maximal_Bipartite_Matching` | 6 |

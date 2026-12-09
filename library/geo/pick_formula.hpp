@@ -4,7 +4,7 @@
 #include "library/geo/base.hpp"
 
 
-// input: simple polygon
+// input: ccw simple polygon
 // return: area2, inner, boundary
 namespace mitsuha{
 // Source: https://github.com/maspypy/library/blob/main/geo/pick_formula.hpp
@@ -20,6 +20,7 @@ tuple<int128, int128, int128> pick_formula(vector<Point<T>>& A) {
         P d = b - a;
         bd += gcd(d.x, d.y);
     }
+    assert(area2 >= 0 && "pick_formula: polygon must be ccw");
     int128 in = (area2 + 2 - bd) / 2;
     return {area2, in, bd};
 }

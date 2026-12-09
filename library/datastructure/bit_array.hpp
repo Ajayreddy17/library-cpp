@@ -1,6 +1,8 @@
 #ifndef AJAY_BIT_ARRAY
 #define AJAY_BIT_ARRAY
 
+#include "library/util/call_with_end.hpp"
+
 #include "library/util/bit_utils.hpp"
 
 namespace mitsuha{
@@ -361,7 +363,7 @@ struct Bit_Array {
             uint64_t x = dat[i] & other.dat[i];
             while (x) {
                 int k = lsb(x);
-                f(64 * i + k, end);
+                call_with_end(f, end, int(64 * i + k));
                 if (end) return;
                 x &= x - 1;
             }
@@ -409,8 +411,10 @@ struct Bit_Array {
         assert(0 <= L && L <= R && R <= N);
         if (L == R) return;
         int p = ((*this)[L] ? L : _Find_next(L));
+        bool end = false;
         while (p < R) {
-            f(p);
+            call_with_end(f, end, p);
+            if (end) return;
             p = _Find_next(p);
         }
     }

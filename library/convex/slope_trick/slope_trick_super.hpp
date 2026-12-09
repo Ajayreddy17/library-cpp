@@ -52,7 +52,7 @@ struct Node {
         if (r) prod = Monoid_X::op(prod, r->prod);
     }
 
-    void prop() {
+    void push() {
         assert(!rev);
         if (add_x == 0) return;
         if (l) l->x.first += add_x, l->prod.second += l->prod.first * add_x, l->add_x += add_x;
@@ -81,6 +81,7 @@ struct Slope_Trick_Super {
         int size() { return (root ? root->size : 0); }
     };
 
+    Slope_Trick_Super() {}
     Slope_Trick_Super(int NODES) : ST(NODES) {}
 
     // (L,R,a,b) : [L,R] with y=ax+b
@@ -92,6 +93,7 @@ struct Slope_Trick_Super {
     FUNC from_points(int N, F f) {
         vector<T> X(N), Y(N);
         For(i, N) tie(X[i], Y[i]) = f(i);
+        For(i, N - 1) assert(X[i] < X[i + 1]);
         if (N == 1)
             return segment_func(X[0], X[0], 0, Y[0]);
         T a0 = (Y[1] - Y[0]) / (X[1] - X[0]);
@@ -147,37 +149,7 @@ struct Slope_Trick_Super {
         auto tmp = ST.get_all(g.root);
         ST.free_subtree(g.root);
         f.x0 = x0, f.x1 = x1, f.a0 = a0, f.y0 = y0;
-        if (!f.root) {
-            f.root = ST.new_node(tmp);
-            return f;
-        }
-        // After that, you can simply insert tmp
-        auto dfs = [&](auto &dfs, np root, int l, int r) -> void {
-            if (l == r)
-                return;
-            root->prop();
-            T x = root->x.first;
-            // [l,m),[m,r)
-            int m = binary_search([&](int i) -> bool { return tmp[i].first >= x; }, r, l - 1, 0);
-            if (l < m) {
-                if (!root->l) {
-                    root->l = ST.new_node({tmp.begin() + l, tmp.begin() + m});
-                } else {
-                    dfs(dfs, root->l, l, m);
-                }
-                root->l->p = root;
-            }
-            if (m < r) {
-                if (!root->r) {
-                    root->r = ST.new_node({tmp.begin() + m, tmp.begin() + r});
-                } else {
-                    dfs(dfs, root->r, m, r);
-                }
-                root->r->p = root;
-            }
-            root->update();
-        };
-        dfs(dfs, f.root, 0, len(tmp));
+        f.root = insert_all(f.root, tmp);
         return f;
     }
     FUNC sum_all(vector<FUNC> &funcs) {
@@ -204,38 +176,19 @@ struct Slope_Trick_Super {
             ST.free_subtree(g.root);
         }
         sort(dat.begin(), dat.end());
-        // After that, simply insert dat
-        if (!f.root) {
-            f.root = ST.new_node(dat);
-            return f;
-        }
-        auto dfs = [&](auto &dfs, np root, int l, int r) -> void {
-            if (l == r)
-                return;
-            root->prop();
-            T x = root->x.first;
-            // [l,m),[m,r)
-            int m = binary_search([&](int i) -> bool { return dat[i].first >= x; }, r, l - 1, 0);
-            if (l < m) {
-                if (!root->l) {
-                    root->l = ST.new_node({dat.begin() + l, dat.begin() + m});
-                } else {
-                    dfs(dfs, root->l, l, m);
-                }
-                root->l->p = root;
-            }
-            if (m < r) {
-                if (!root->r) {
-                    root->r = ST.new_node({dat.begin() + m, dat.begin() + r});
-                } else {
-                    dfs(dfs, root->r, m, r);
-                }
-                root->r->p = root;
-            }
-            root->update();
-        };
-        dfs(dfs, f.root, 0, len(dat));
+        f.root = insert_all(f.root, dat);
         return f;
+    }
+
+    // sorted insertion; each split splays the boundary, so the tree stays balanced
+    // (inserting by walking the tree without splaying can make it a long path)
+    np insert_all(np root, vector<pair<T, T>> &dat) {
+        if (!root) return ST.new_node(dat);
+        for (auto &x : dat) {
+            auto [l, r] = ST.split_max_right(root, [&](auto v) -> bool { return v.first <= x.first; });
+            root = ST.merge3(l, ST.new_node(x), r);
+        }
+        return root;
     }
 
     FUNC shift(FUNC &f, T add_x, T add_y) {
@@ -416,16 +369,6 @@ struct Slope_Trick_Super {
     //     debug(f.x0, f.x1, f.a0, f.y0);
     //     debug(dat);
     // }
-private:
-    template <typename F>
-    long long binary_search(F check, long long ok, long long ng, bool check_ok = true) {
-        if (check_ok) assert(check(ok));
-        while (abs(ok - ng) > 1) {
-            auto x = (ng + ok) / 2;
-            (check(x) ? ok : ng) = x;
-        }
-        return ok;
-    }
 };
 } // namespace SLOPE_TRICK_SUPER
 using SLOPE_TRICK_SUPER::Slope_Trick_Super;

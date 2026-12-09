@@ -12,6 +12,7 @@ template <typename GT>
 vector<long long> tree_all_distances(GT& G) {
     assert(G.is_prepared());
     int N = G.N;
+    if (N == 1) return {0};
     vector<long long> ANS(N);
     auto f = [&](vector<int>& par, vector<int>& V, int L1, int R1, int L2, int R2) -> void {
         int N = len(par);

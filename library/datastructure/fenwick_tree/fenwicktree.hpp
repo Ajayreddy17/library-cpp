@@ -2,6 +2,7 @@
 #define AJAY_FENWICK_TREE
 
 #include "library/monoid/monoid_add.hpp"
+#include "library/util/check.hpp"
 
 namespace mitsuha{
 // Source: https://github.com/maspypy/library/blob/main/ds/fenwicktree/fenwicktree.hpp
@@ -75,22 +76,24 @@ struct FenwickTree {
         for (++k; k <= n; k += k & -k) dat[k - 1] = G::op(dat[k - 1], x);
     }
 
-    auto operator[](int i) {
+    // ft[i] reads / updates A[i]
+    struct Ref {
+        FenwickTree& ft;
+        int i;
+        operator E() const { return ft.prod(i, i + 1); }
+        Ref& operator=(E val) { ft.set(i, val); return *this; }
+        Ref& operator=(const Ref& o) { return *this = E(o); }
+        Ref& operator+=(E val) { ft.multiply(i, val); return *this; }
+        Ref& operator-=(E val) { ft.multiply(i, G::inverse(val)); return *this; }
+        Ref& operator++() { return *this += E(1); }
+        Ref& operator--() { return *this -= E(1); }
+        Ref& operator*=(E val) { return *this = E(*this) * val; }
+        Ref& operator/=(E val) { return *this = E(*this) / val; }
+        Ref& operator%=(E val) { return *this = E(*this) % val; }
+    };
+    Ref operator[](int i) {
         assert(i >= 0 and i < n);
-        struct {
-            int i;
-            FenwickTree<Monoid>& ft;
-            operator E() const { return ft.prod(i, i + 1); }
-            auto& operator++() { return *this += 1; }
-            auto& operator--() { return *this -= 1; }
-            auto& operator+=(E val) { ft.multiply(i, val); return *this; }
-            auto& operator-=(E val) { ft.multiply(i, -val); return *this; }
-            auto& operator*=(E val) { E cur = ft.prod(i, i + 1); ft.multiply(i, cur * val - cur); return *this; }
-            auto& operator/=(E val) { E cur = ft.prod(i, i + 1); ft.multiply(i, cur / val - cur); return *this; }
-            auto& operator%=(E val) { E cur = ft.prod(i, i + 1); ft.multiply(i, cur % val - cur); return *this; }
-            auto& operator =(E val) { E cur = ft.prod(i, i + 1); ft.multiply(i, val - cur); return *this; }
-        } obj{ i, *this };
-        return obj;
+        return Ref{*this, i};
     }
     E operator()(int l, int r) const { return prod(l, r); }
 
@@ -100,11 +103,21 @@ struct FenwickTree {
         return res;
     }
 
-    // use only when check is monotonic,
-    // i.e using monoid_add all vals >= 0
-    template <class F>
-    int max_right(int L, const F& check) {
-        assert(check(G::unit()));
+    struct max_right_arg {
+        int R;
+        E prod;
+        operator E() const { return prod; }
+    };
+    struct min_left_arg {
+        int L;
+        E prod;
+        operator E() const { return prod; }
+    };
+
+    // largest R >= L with check({R, prod[L, R)}); check monotone
+    template <check_fn<max_right_arg> F>
+    int max_right(int L, F check) const {
+        assert(check(max_right_arg{L, G::unit()}));
         E s = G::unit();
         int i = L;
         int k = [&]() {
@@ -114,7 +127,7 @@ struct FenwickTree {
                 int k = (i == 0 ? -1 : __builtin_ctz(i)) - 1;
                 if (i + (1 << k) > n) return k;
                 E t = G::op(s, dat[i + (1 << k) - 1]);
-                if (!check(t)) { return k; }
+                if (!check(max_right_arg{i + (1 << k), t})) { return k; }
                 s = G::op(s, G::inverse(dat[i - 1])), i -= i & -i;
             }
         }();
@@ -122,68 +135,38 @@ struct FenwickTree {
             --k;
             if (i + (1 << k) - 1 < len(dat)) {
                 E t = G::op(s, dat[i + (1 << k) - 1]);
-                if (i + (1 << k) <= L || check(t)) { i += (1 << k), s = t; }
+                if (i + (1 << k) <= L || check(max_right_arg{i + (1 << k), t})) { i += (1 << k), s = t; }
             }
         }
         return i;
     }
 
-    // check(x, idx)
-    // use only when check is monotonic,
-    // i.e using monoid_add all vals >= 0
-    template <class F>
-    int max_right_with_index(int L, const F& check) {
-        assert(check(L, G::unit()));
-        E s = G::unit();
-        int i = L;
-        int k = [&]() {
-            while (1) {
-                if (i % 2 == 1) { s = G::op(s, G::inverse(dat[i - 1])), i -= 1; }
-                if (i == 0) { return (n == 0 ? -1 : 31 - __builtin_clz(n)) + 1; }
-                int k = (i == 0 ? -1 : __builtin_ctz(i)) - 1;
-                if (i + (1 << k) > n) return k;
-                E t = G::op(s, dat[i + (1 << k) - 1]);
-                if (!check(t, i + (1 << k))) { return k; }
-                s = G::op(s, G::inverse(dat[i - 1])), i -= i & -i;
-            }
-        }();
-        while (k) {
-            --k;
-            if (i + (1 << k) - 1 < len(dat)) {
-                E t = G::op(s, dat[i + (1 << k) - 1]);
-                if (i + (1 << k) <= L || check(t, i + (1 << k))) { i += (1 << k), s = t; }
-            }
-        }
-        return i;
-    }
-
-    // use only when check is monotonic,
-    // i.e using monoid_add all vals >= 0
-    template <class F>
-    int min_left(int R, const F& check) {
-        assert(check(G::unit()));
+    // smallest L <= R with check({L, prod[L, R)}); check monotone
+    template <check_fn<min_left_arg> F>
+    int min_left(int R, F check) const {
+        assert(check(min_left_arg{R, G::unit()}));
         E s = G::unit();
         int i = R;
         int k = 0;
-        while (i > 0 && check(s)) {
+        while (i > 0 && check(min_left_arg{i, s})) {
             s = G::op(s, dat[i - 1]);
             k = (i == 0 ? -1 : __builtin_ctz(i));
             i -= i & -i;
         }
-        if (check(s)) {
+        if (check(min_left_arg{i, s})) {
             assert(i == 0);
             return 0;
         }
         while (k) {
             --k;
             E t = G::op(s, G::inverse(dat[i + (1 << k) - 1]));
-            if (!check(t)) { i += (1 << k), s = t; }
+            if (!check(min_left_arg{i + (1 << k), t})) { i += (1 << k), s = t; }
         }
         return i + 1;
     }
 
     // access by index k in fenwick set
-    int kth(E k, int L = 0) {
+    int kth(E k, int L = 0) const {
         return max_right(L, [&k](E x) -> bool { return x <= k; });
     }
 };

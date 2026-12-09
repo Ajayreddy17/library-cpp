@@ -86,12 +86,12 @@ vector<Point<REAL>> cross_point(const Circle<T> C, const Line<T> L) {
 
 // https://codeforces.com/contest/2/problem/C
 template <typename REAL, typename T>
-tuple<bool, Point<T>, Point<T>> cross_point_circle(Circle<T> C1, Circle<T> C2) {
-    using P = Point<T>;
+tuple<bool, Point<REAL>, Point<REAL>> cross_point_circle(Circle<T> C1, Circle<T> C2) {
+    using P = Point<REAL>;
     P O{0, 0};
-    P A = C1.O, B = C2.O;
+    P A{REAL(C1.O.x), REAL(C1.O.y)}, B{REAL(C2.O.x), REAL(C2.O.y)};
     if (A == B) return {false, O, O};
-    T d = (B - A).norm();
+    REAL d = (B - A).norm();
     REAL cos_val = (C1.r * C1.r + d * d - C2.r * C2.r) / (2 * C1.r * d);
     if (cos_val < -1 || 1 < cos_val) return {false, O, O};
     REAL t = acos(cos_val);

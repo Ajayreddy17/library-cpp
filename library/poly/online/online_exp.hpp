@@ -6,7 +6,7 @@
 namespace mitsuha{
 // Source: https://github.com/maspypy/library/blob/main/poly/online/online_exp.hpp
 
-// query(i): given f[i], returns (f^{-1})[i].
+// query(i): given f[i], returns exp(f)[i].
 template <typename mint>
 struct Online_Exp {
     vector<mint> F;

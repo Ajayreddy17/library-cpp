@@ -46,17 +46,21 @@ template <typename T> static constexpr int bitnum_v = bitnum<T>::value;
 template <typename T, size_t n> struct is_nbit { static constexpr bool value = bitnum_v<T> == n; };
 template <typename T, size_t n> static constexpr bool is_nbit_v = is_nbit<T, n>::value;
 
+// Plain overloads, not a template: with C++20's std::popcount (a template, found through
+// `using namespace std`) an exact non-template match wins, so popcount(unsigned) is not
+// ambiguous. Smaller types promote to int.
 #ifdef LOCAL
-template <typename T, std::enable_if_t<std::negation_v<is_nbit<T, 64>>, std::nullptr_t> = nullptr>
-constexpr int popcount(const T x) { return __builtin_popcount(x); }
-template <typename T, std::enable_if_t<is_nbit_v<T, 64>, std::nullptr_t> = nullptr>
-constexpr int popcount(const T x) { return __builtin_popcountll(x); }
+#define AJAY_POPCNT_TARGET
 #else
-template <typename T, std::enable_if_t<std::negation_v<is_nbit<T, 64>>, std::nullptr_t> = nullptr>
-__attribute__((target("popcnt"))) constexpr int popcount(const T x) { return _mm_popcnt_u32(x); }
-template <typename T, std::enable_if_t<is_nbit_v<T, 64>, std::nullptr_t> = nullptr>
-__attribute__((target("popcnt"))) constexpr int popcount(const T x) { return _mm_popcnt_u64(x); }
+#define AJAY_POPCNT_TARGET __attribute__((target("popcnt")))
 #endif
+AJAY_POPCNT_TARGET constexpr int popcount(int x) { return _mm_popcnt_u32(x); }
+AJAY_POPCNT_TARGET constexpr int popcount(unsigned int x) { return _mm_popcnt_u32(x); }
+AJAY_POPCNT_TARGET constexpr int popcount(long x) { return _mm_popcnt_u64(x); }
+AJAY_POPCNT_TARGET constexpr int popcount(unsigned long x) { return _mm_popcnt_u64(x); }
+AJAY_POPCNT_TARGET constexpr int popcount(long long x) { return _mm_popcnt_u64(x); }
+AJAY_POPCNT_TARGET constexpr int popcount(unsigned long long x) { return _mm_popcnt_u64(x); }
+#undef AJAY_POPCNT_TARGET
 template <typename T, std::enable_if_t<std::negation_v<is_nbit<T, 64>>, std::nullptr_t> = nullptr>
 constexpr int msb(const T x) { return (x == 0 ? -1 : bitnum_v<T> - 1 - __builtin_clz(x)); }
 template <typename T, std::enable_if_t<is_nbit_v<T, 64>, std::nullptr_t> = nullptr>
@@ -73,6 +77,12 @@ constexpr uint64_t bit_reverse(uint64_t x) {
     x = ((x & 0x00ff00ff00ff00ffULL) << 8) | ((x >> 8) & 0x00ff00ff00ff00ffULL);
     x = ((x & 0x0000ffff0000ffffULL) << 16) | ((x >> 16) & 0x0000ffff0000ffffULL);
     return (x << 32) | (x >> 32);
+}
+
+// lowest n bits set (0 <= n <= 64)
+constexpr uint64_t full_mask(int n) {
+    assert(0 <= n && n <= 64);
+    return n == 64 ? ~0ULL : (1ULL << n) - 1;
 }
 } // namespace mitsuha
 #endif // AJAY_BIT_UTILS

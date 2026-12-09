@@ -11,8 +11,8 @@ void test() {
         int N = RNG(1, 1000);
         int Q = RNG(1, 1000);
         vector<int> A(N, 10);
-        Dynamic_Lazy_SegTree<AM, false> X(
-                500000, 0, N, [](long long l, long long r) -> P { return {10 * (r - l), 10}; });
+        auto def = [](long long l, long long r) -> P { return {10 * (r - l), 10}; };
+        Dynamic_Lazy_SegTree<AM, false, decltype(def)> X(0, N, def);
 
         auto root = X.new_node(0, N);
 

@@ -4,9 +4,7 @@
 namespace mitsuha{
 // Source: https://github.com/maspypy/library/blob/main/ds/segtree/dynamic_segtree_sparse.hpp
 // A dynamic segtree where most elements are always guaranteed to be unit elements.
-// Therefore, functions like `default_prod` cannot be supported, 
-// and general acted monoids cannot be handled.
-// Max Nodes: N
+// Non-persistent: N updates use at most N nodes.
 template <typename Monoid, bool PERSISTENT>
 struct Dynamic_SegTree_Sparse {
     using MX = Monoid;
@@ -146,7 +144,7 @@ private:
             update(c);
             return c;
         }
-        long long m = (l + r) / 2;
+        long long m = l + (r - l) / 2;
         if (i < m) {
             if (c->idx < i) swap(c->idx, i), swap(c->x, x);
             c->l = set_rec(c->l, l, m, i, x);
@@ -170,7 +168,7 @@ private:
             update(c);
             return c;
         }
-        long long m = (l + r) / 2;
+        long long m = l + (r - l) / 2;
         if (i < m) {
             if (c->idx < i) swap(c->idx, i), swap(c->x, x);
             c->l = multiply_rec(c->l, l, m, i, x);
@@ -184,17 +182,15 @@ private:
     }
 
     void prod_rec(np c, long long l, long long r, long long ql, long long qr, X &x) {
-        chmax(ql, l);
-        chmin(qr, r);
-        if (ql >= qr || !c) return;
-        if (l == ql && r == qr) {
+        if (!c || qr <= l || r <= ql) return;
+        if (ql <= l && r <= qr) {
             x = MX::op(x, c->prod);
             return;
         }
-        long long m = (l + r) / 2;
-        prod_rec(c->l, l, m, ql, qr, x);
-        if (ql <= (c->idx) && (c->idx) < qr) x = MX::op(x, c->x);
-        prod_rec(c->r, m, r, ql, qr, x);
+        long long m = l + (r - l) / 2;
+        if (ql < m) prod_rec(c->l, l, m, ql, qr, x);
+        if (ql <= c->idx && c->idx < qr) x = MX::op(x, c->x);
+        if (m < qr) prod_rec(c->r, m, r, ql, qr, x);
     }
 
     template <typename F>
@@ -204,7 +200,7 @@ private:
             x = MX::op(x, c->prod);
             return R0;
         }
-        long long m = (l + r) / 2;
+        long long m = l + (r - l) / 2;
         long long k = max_right_rec(c->l, check, l, m, ql, x);
         if (k != R0) return k;
         if (ql <= (c->idx)) {
@@ -221,7 +217,7 @@ private:
             x = MX::op(c->prod, x);
             return L0;
         }
-        long long m = (l + r) / 2;
+        long long m = l + (r - l) / 2;
         long long k = min_left_rec(c->r, check, m, r, qr, x);
         if (k != L0) return k;
         if (c->idx < qr) {

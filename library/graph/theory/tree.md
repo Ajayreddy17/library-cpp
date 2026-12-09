@@ -227,7 +227,7 @@ array.
 | Method | Returns |
 |---|---|
 | `collect_child(v)` / `collect_child(v, buf)` | children, walking `LID` ranges (`O(#children)`) |
-| `for_each_child(v, f)` | calls `f(c)` for each child |
+| `enumerate_child(v, f)` (alias `for_each_child`) | calls `f(c)` (or `f(c, end)`; set `end = true` to stop) for each child |
 | `collect_light(v)` | children except the heavy one |
 | `collect_subtree(v)` | vertices of `subtree(v)` in `LID` order |
 | `heavy_child(v)` | heavy child, `-1` for a leaf |

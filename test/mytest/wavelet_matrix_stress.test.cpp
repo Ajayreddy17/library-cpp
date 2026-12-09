@@ -65,6 +65,7 @@ void check_queries(WMT& WM, const vector<ll>& A, const vector<ll>& W, ll lo, ll 
         if (L == R) continue;
         int k = RNG(0, R - L);
         assert(WM.kth(L, R, k) == v[k].first);
+        assert(WM.kth_largest(L, R, k) == v[R - L - 1 - k].first);
         assert(WM.template median<false>(L, R) == v[(R - L - 1) / 2].first);
         assert(WM.template median<true>(L, R) == v[(R - L) / 2].first);
         int k2 = RNG(0, R - L + 1);
@@ -129,6 +130,7 @@ void test_wavelet_matrix() {
                     auto v = sorted_range(A, W, L, R);
                     int k = RNG(0, R - L);
                     assert(WM.kth(L, R, k) == v[k].first);
+                    assert(WM.kth_largest(L, R, k) == v[R - L - 1 - k].first);
                 }
             }
         }
@@ -173,6 +175,7 @@ void test_binary_search() {
         assert(0 <= y2 && y2 <= WM.limit && stat(y2, WM.limit).second <= B);
         if (y2 > 0) assert(stat(y2 - 1, WM.limit).second > B);
         assert(make_pair(c2, s2) == stat(y2, WM.limit));
+        if (m == 1) assert(WM.min_left(LR[0].first, LR[0].second, check) == make_tuple(y2, c2, s2));
     }
 }
 

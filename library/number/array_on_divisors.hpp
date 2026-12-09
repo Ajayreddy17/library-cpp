@@ -1,6 +1,8 @@
 #ifndef AJAY_ARRAY_ON_DIVISORS
 #define AJAY_ARRAY_ON_DIVISORS
 
+#include "library/util/call_with_end.hpp"
+
 #include "library/number/factor.hpp"
 #include "library/datastructure/hashmap.hpp"
 
@@ -173,11 +175,15 @@ struct Array_On_Divisors {
         For(i, int(divs.size())) dat[i] = f(divs[i]);
     }
 
-    // (d, fd)
+    // f(d, fd) or f(d, fd, end)
     // &fd by reference, can also modify it
     template <typename F>
     void enumerate(F f) {
-        For(i, int(divs.size())) f(divs[i], dat[i]);
+        bool end = false;
+        For(i, int(divs.size())) {
+            call_with_end(f, end, divs[i], dat[i]);
+            if (end) break;
+        }
     }
 };
 } // namespace mitsuha

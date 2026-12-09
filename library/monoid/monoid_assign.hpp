@@ -3,11 +3,13 @@
 
 namespace mitsuha {
 // Source: https://github.com/maspypy/library/blob/main/alg/monoid/assign.hpp
-template <typename X, int none_val>
+// none_val (the "no assignment" marker) defaults to numeric_limits<X>::max()
+template <typename X, X none_val = numeric_limits<X>::max()>
 struct Monoid_Assign {
+    static_assert(is_same_v<X, int> || is_same_v<X, long long>);
     using value_type = X;
-    static X op(X x, X y) { return (y == X(none_val) ? x : y); }
-    static constexpr X unit() { return X(none_val); }
+    static X op(X x, X y) { return (y == none_val ? x : y); }
+    static constexpr X unit() { return none_val; }
     static constexpr bool commute = false;
 };
 } // namespace mitsuha

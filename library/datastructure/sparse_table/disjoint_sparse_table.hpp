@@ -29,6 +29,7 @@ struct Disjoint_Sparse_Table {
         n = m, log = 1;
         while ((1 << log) < n) ++log;
         dat.resize(log);
+        dat[0].clear();
         dat[0].reserve(n);
         for(int i = 0; i < n; i++) dat[0].emplace_back(f(i));
         for(int i = 1; i < log; i++) {

@@ -28,7 +28,7 @@ struct Node_Basic {
         if (r) { size += r->size; }
     }
 
-    void prop() {
+    void push() {
         if (rev) {
             if (l) { l->rev ^= 1, swap(l->l, l->r); }
             if (r) { r->rev ^= 1, swap(r->l, r->r); }
@@ -36,8 +36,8 @@ struct Node_Basic {
         }
     }
 
-    // Anything called other than update or prop is assumed to be after the splay operation. 
-    // Therefore, it can be assumed that update and prop have already been applied at that point
+    // Anything called other than update or push is assumed to be after the splay operation. 
+    // Therefore, it can be assumed that update and push have already been applied at that point
     S get() { return x; }
     void set(const S &xx) {
         x = xx;

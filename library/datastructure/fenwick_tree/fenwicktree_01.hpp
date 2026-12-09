@@ -76,7 +76,7 @@ struct FenwickTree_01 {
         k += __builtin_popcountll(dat[L / 64] & ((1ULL << (L % 64)) - 1));
         L /= 64;
         int mid = 0;
-        auto check = [&](auto e) -> bool {
+        auto check = [&](int e) -> bool {
           if (e <= k) chmax(mid, e);
           return e <= k;
         };
@@ -108,7 +108,7 @@ struct FenwickTree_01 {
         unsigned long long x = dat[idx];
         if (k < 63) x &= (1ULL << (k + 1)) - 1;
         if (x) return 64 * idx + (x == 0 ? -1 : 63 - __builtin_clzll(x));
-        idx = bit.min_left(idx, [&](auto e) -> bool { return e <= 0; }) - 1;
+        idx = bit.min_left(idx, [&](int e) -> bool { return e <= 0; }) - 1;
         if (idx == -1) return -1;
         return 64 * idx + (dat[idx] == 0 ? -1 : 63 - __builtin_clzll(dat[idx]));
     }

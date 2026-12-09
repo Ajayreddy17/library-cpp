@@ -14,7 +14,7 @@ struct Rollback_Mo {
     void calc(AL add_left, AR add_right, F1 reset, F2 save, F3 rollback, O query) {
         const int Q = len(LR);
         if (Q == 0) return;
-        int N = 0;
+        int N = 1;
         for (auto &&[L, R]: LR) chmax(N, R);
         const int b_num = sqrt(Q);
         const int b_sz = cld(N, b_num);

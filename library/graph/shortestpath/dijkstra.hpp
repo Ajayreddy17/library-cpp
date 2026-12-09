@@ -53,24 +53,20 @@ pair<vector<T>, vector<int>> dijkstra(GT& G, int v) {
     return {dist, par};
 }
 
-// Multi source. [dist, par, root]
+// Multi source with initial distances (maspy's dijkstra(G, init_dist)).
+// Every v with init_dist[v] < numeric_limits<T>::max() / 2 is a source. [dist, par, root]
 template <typename T, typename GT>
-tuple<vector<T>, vector<int>, vector<int>> dijkstra(GT& G, vector<int> vs) {
+tuple<vector<T>, vector<int>, vector<int>> dijkstra_from_dist(GT& G, vector<T> init_dist) {
     assert(G.is_prepared());
     int N = G.N;
-    vector<T> dist(N, numeric_limits<T>::max() / 2);
+    assert(len(init_dist) == N);
+    vector<T>& dist = init_dist;
     vector<int> par(N, -1);
     vector<int> root(N, -1);
 
     using P = pair<T, int>;
-
-    priority_queue<P, vector<P>, greater<P>> que;
-
-    for (auto&& v: vs) {
-        dist[v] = 0;
-        root[v] = v;
-        que.emplace(T(0), v);
-    }
+    min_priority_queue<P> que;
+    For(v, N) if (dist[v] < numeric_limits<T>::max() / 2) que.emplace(dist[v], v), root[v] = v;
 
     while (!que.empty()) {
         auto [dv, v] = que.top();
@@ -85,6 +81,14 @@ tuple<vector<T>, vector<int>, vector<int>> dijkstra(GT& G, vector<int> vs) {
         }
     }
     return {dist, par, root};
+}
+
+// Multi source, all at distance 0. [dist, par, root]
+template <typename T, typename GT>
+tuple<vector<T>, vector<int>, vector<int>> dijkstra(GT& G, vector<int> vs) {
+    vector<T> init_dist(G.N, numeric_limits<T>::max() / 2);
+    for (auto&& v: vs) init_dist[v] = 0;
+    return dijkstra_from_dist<T>(G, init_dist);
 }
 } // namespace mitsuha
 #endif // AJAY_DIJKSTRA

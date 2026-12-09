@@ -106,7 +106,7 @@ struct LiChao_Tree {
 
 private:
     inline T evaluate_inner(FUNC& f, long long x) {
-        return f((COMPRESS ? X[min<int>(x, n - 1)] : min<int>(x + lo, hi - 1)));
+        return f((COMPRESS ? X[min<long long>(x, n - 1)] : min<long long>(x + lo, hi - 1)));
     }
 };
 } // namespace mitsuha

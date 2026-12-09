@@ -1,6 +1,8 @@
 #ifndef AJAY_FASTSET
 #define AJAY_FASTSET
 
+#include "library/util/call_with_end.hpp"
+
 namespace mitsuha{
 // Source: https://github.com/maspypy/library/blob/main/ds/fastset.hpp
 // 64-ary tree
@@ -99,7 +101,11 @@ struct FastSet {
     // [l, r)
     template <typename F>
     void enumerate(int l, int r, F f) {
-        for (int x = next(l); x < r; x = next(x + 1)) f(x);
+        bool end = false;
+        for (int x = next(l); x < r; x = next(x + 1)) {
+            call_with_end(f, end, x);
+            if (end) return;
+        }
     }
 private:
     int lowbit(unsigned long long x) { return (x == 0 ? -1 : __builtin_ctzll(x)); }

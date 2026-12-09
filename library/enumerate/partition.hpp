@@ -1,6 +1,8 @@
 #ifndef AJAY_PARTITION
 #define AJAY_PARTITION
 
+#include "library/util/call_with_end.hpp"
+
 namespace mitsuha{
 // Source: https://github.com/maspypy/library/blob/main/enumerate/partition.hpp
 /*
@@ -16,11 +18,10 @@ N = 100 (190569292) : 15600 ms
 template <typename F>
 void enumerate_partition(int N, F query, int LIM_len = -1, int LIM_val = -1) {
     assert(N >= 0);
+    bool end = false;
     auto dfs = [&](auto self, vector<int>& p, int sum) -> void {
-        if (sum == N) {
-            query(p);
-            return;
-        }
+        if (end) return;
+        if (sum == N) return call_with_end(query, end, p);
         if (LIM_len != -1 && len(p) == LIM_len) return;
         int nxt = (len(p) == 0 ? N : p.back());
         if (LIM_val != -1) chmin(nxt, LIM_val);
@@ -29,6 +30,7 @@ void enumerate_partition(int N, F query, int LIM_len = -1, int LIM_val = -1) {
         Frr(x, 1, nxt + 1) {
             p.back() = x;
             self(self, p, sum + x);
+            if (end) break;
         }
         p.pop_back();
     };

@@ -3,7 +3,7 @@
 
 #include "library/graph/coloring/bipartite_vertex_coloring.hpp"
 #include "library/datastructure/unionfind/unionfind.hpp"
-#include "library/flow/bipartite.hpp"
+#include "library/flow/bipartite_matching.hpp"
 
 namespace mitsuha{
 // Source: https://github.com/maspypy/library/blob/main/graph/bipartite_edge_coloring.hpp
@@ -81,7 +81,7 @@ struct RegularBipartiteColoring {
             G.add(a, b);
         }
         G.build();
-        BipartiteMatching<decltype(G)> BM(G);
+        Bipartite_Matching<decltype(G)> BM(G);
         auto& match = BM.match;
         vector<bool> res(int(A.size()));
         For(i, int(A.size())) {

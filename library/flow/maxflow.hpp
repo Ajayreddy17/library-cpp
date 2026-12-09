@@ -11,6 +11,7 @@ namespace mitsuha{
 
 template <typename Cap>
 struct MaxFlow {
+    static_assert(is_same_v<Cap, int> || is_same_v<Cap, long long> || is_same_v<Cap, int128>);
     struct Edge {
         int to, rev;
         Cap cap;
@@ -108,13 +109,18 @@ struct MaxFlow {
 
     void change_capacity(int i, Cap after) {
         if (indptr.empty()) build_csr();
+        assert(0 <= i && i < len(pos) && "change_capacity: edge index out of range");
+        assert(after >= 0 && "change_capacity: capacity must be >= 0");
+        bool was_calculated = calculated;
+        calculated = false;
         i = pos[i];
         auto& e = edges[i];
         Cap before = init_cap[i];
         Cap f = before - e.cap;
         init_cap[i] = after;
         if (before < after) {
-            calculated = (e.cap > 0);
+            // a non-saturated edge getting more capacity keeps the max flow
+            calculated = was_calculated && (e.cap > 0);
             e.cap += after - before;
             return;
         }

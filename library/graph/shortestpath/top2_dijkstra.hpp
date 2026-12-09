@@ -7,8 +7,10 @@
 namespace mitsuha{
 // Source: https://github.com/maspypy/library/blob/main/graph/shortest_path/top2_dijkstra.hpp
 // It only has the distance and type, without path reconstruction
+// Sources: every v with init_dist[v] < numeric_limits<T>::max() / 2, with color v
+// (maspy's top2_dijkstra(G, init_dist)).
 template <typename T, typename GT>
-vector<typename Monoid_Min2<T, int>::Data> top2_dijkstra(GT& G, vector<int> vs) {
+vector<typename Monoid_Min2<T, int>::Data> top2_dijkstra_from_dist(GT& G, vector<T> init_dist) {
     assert(G.is_prepared());
     int N = G.N;
     using Mono = Monoid_Min2<T, int>;
@@ -20,9 +22,8 @@ vector<typename Monoid_Min2<T, int>::Data> top2_dijkstra(GT& G, vector<int> vs) 
         if (dist[v].add_element(x, c)) que.emplace(x, v, c);
     };
 
-    for (auto& v : vs) {
-        upd(v, v, 0);
-    }
+    assert(len(init_dist) == N);
+    For(v, N) if (init_dist[v] < numeric_limits<T>::max() / 2) upd(v, v, init_dist[v]);
 
     while (not que.empty()) {
         auto [dv, v, c] = que.top(); que.pop();
@@ -36,6 +37,14 @@ vector<typename Monoid_Min2<T, int>::Data> top2_dijkstra(GT& G, vector<int> vs) 
         }
     }
     return dist;
+}
+
+// Sources vs, all at distance 0; source v has color v.
+template <typename T, typename GT>
+vector<typename Monoid_Min2<T, int>::Data> top2_dijkstra(GT& G, vector<int> vs) {
+    vector<T> init_dist(G.N, numeric_limits<T>::max() / 2);
+    for (auto& v : vs) init_dist[v] = 0;
+    return top2_dijkstra_from_dist<T>(G, init_dist);
 }
 } // namespace mitsuha
 #endif // AJAY_TOP2_DIJKSTRA

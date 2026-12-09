@@ -6,6 +6,8 @@ Headers:
 - [`datastructure/wavelet_matrix/wavelet_matrix_2d_range.hpp`](../wavelet_matrix/wavelet_matrix_2d_range.hpp) — §10
 - [`datastructure/wavelet_matrix/wavelet_matrix_old.hpp`](../wavelet_matrix/wavelet_matrix_old.hpp) — §11
 - [`graph/datastructure/tree_wavelet_matrix.hpp`](../../graph/datastructure/tree_wavelet_matrix.hpp) — §12
+- [`datastructure/wavelet_matrix/dynamic_wavelet_matrix.hpp`](../wavelet_matrix/dynamic_wavelet_matrix.hpp) — §13
+- [`datastructure/wavelet_matrix/dynamic_bit_vector.hpp`](../wavelet_matrix/dynamic_bit_vector.hpp) — §13
 
 A wavelet matrix stores a static array `A[0..n)` and answers questions about
 the points `(i, A[i])` inside a rectangle `[L, R) × [y1, y2)`: how many there
@@ -24,6 +26,7 @@ A[i]  5  4  5  5  2  1  5  6  1  3  5  0
 Wavelet_Matrix<int, false, Static_Range_Product_Group<Monoid_Add<long long>>> WM(
     n, [&](int i) -> pair<int, long long> { return {A[i], A[i]}; });
 WM.kth(2, 9, 3);          // 5   (A[2..9) sorted: 1 1 2 5 5 5 6)
+WM.kth_largest(2, 9, 0);  // 6
 WM.count(2, 9, 2, 6);     // 4   (values in [2, 6): 5 5 2 5)
 WM.prod(2, 9, 2, 6);      // 17  (their weights)
 
@@ -146,18 +149,19 @@ The largest value `≤ y` is `kth(L, R, c − 1)` with
 `INF = numeric_limits<Y>::max() / 2`.
 `next(2, 9, 3) = 5`, `prev(2, 9, 4) = 2`.
 
-## 6. `max_right` / `min_left_many`: binary search on the value
+## 6. `max_right` / `min_left`: binary search on the value
 
 ```cpp
 // largest y with check(y, #points < y, product of points < y) over [L, R)
 tuple<Y, int, T> max_right(int L, int R, F check);
 tuple<Y, int, T> max_right_many(vector<pair<int, int>> LR, F check);   // union of ranges
-// smallest y with check(y, #points >= y, product of points >= y)
-tuple<Y, int, T> min_left_many(vector<pair<int, int>> LR, F check);
+// smallest y with check(y, #points >= y, product of points >= y) over [L, R)
+tuple<Y, int, T> min_left(int L, int R, F check);
+tuple<Y, int, T> min_left_many(vector<pair<int, int>> LR, F check);    // union of ranges
 ```
 
 `check` must be monotone in `y`, and true at the start (`y = 0` for
-`max_right`, `y = 2^log` for `min_left_many`). The walk decides bit `d` of
+`max_right`, `y = 2^log` for `min_left`). The walk decides bit `d` of
 `y`, high to low: it tries `y | 2^d`, which adds the zero part of every
 current range, and keeps it if `check` still holds. Then every range moves
 into its one part, or into its zero part if the bit was rejected. If `check`
@@ -179,7 +183,7 @@ range is moved down together, so the cost is
 position `j`; at level `d` it is at `mid[d] + (ones before j)` if its bit is
 `1`, else `j − (ones before j)`. `set(i, x)`, `multiply(i, x)`, `add(i, x)`
 apply the same update to `seg[d]` at every level: `O(log)` SEGTREE updates.
-The values `A[i]` themselves cannot change.
+The values `A[i]` themselves cannot change; for that see §13.
 
 ---
 
@@ -202,7 +206,7 @@ Example: `B = {-7, 300, 42, -7, 10^12, 42}` gives `key = {-7, 42, 300,
 10^12}`, `kth(0, 6, 4) = 300`, `count(0, 6, 0, 500) = 3`.
 
 The `log` argument of the uncompressed version fixes the height (all values
-`< 2^log`), e.g. to make `max_right` / `min_left_many` range over a known
+`< 2^log`), e.g. to make `max_right` / `min_left` range over a known
 `[0, 2^log)`.
 
 ## 9. `SEGTREE`: the weights
@@ -316,20 +320,120 @@ everything except the subtree of `u`'s child towards `root`: two ranges.
 
 ---
 
-## 13. Reference: `Wavelet_Matrix`
+## 13. `Dynamic_Wavelet_Matrix`: changing the array
+
+```cpp
+template <typename Y, typename SEGTREE = Dummy_Data_Structure>
+struct Dynamic_Wavelet_Matrix;
+Dynamic_Wavelet_Matrix<int> D(A, 30);                                       // counting only
+Dynamic_Wavelet_Matrix<int, FenwickTree<Monoid_Add<long long>>> W(n, f, 30); // f(i) = {A[i], weight}
+Dynamic_Wavelet_Matrix<int, Monoid_Add<long long>> W2(n, f, 30);            // same: a monoid works too
+Dynamic_Wavelet_Matrix<int> E(30);                                          // empty array
+```
+
+Changing `A[i]` moves element `i` to another child at every level where its
+digit changes, which shifts the position of everything after it. With the
+static bit vectors of §1 that is an `O(n)` rebuild. Here every level is a
+sequence that supports inserting and erasing in the middle.
+
+**4-ary levels.** Each level stores a base-4 digit (2 bits) instead of one
+bit, so `log = 30` takes 15 levels instead of 30. A node `[L, R)` at level `k`
+has 4 children at level `k − 1`: child `c` is
+`[start_c + rank_c(L), start_c + rank_c(R))`, where `start_c` is the number of
+elements whose digit is `< c`. `kth` walks one level per digit and skips whole
+children by size; `max_right` / `min_left` try up to 3 children per level.
+
+**The sequence at a level** is a `Dynamic_Symbol_Vector<Mono, 2>`:
+
+* leaves of at most 64 symbols: two bit planes of one `uint64` each, so the
+  count of digit `c` among the first `o` symbols is one popcount of a match
+  mask; when weighted, also the leaf's weights;
+* superblocks of at most 64 leaves keep inclusive prefix sums of the leaf
+  sizes and of each digit's count, and the top level keeps the same for the
+  superblocks;
+* finding position `p` is two branchless counts ("how many prefix sums are
+  `≤ p`"), which the compiler vectorizes; an update adds ±1 to two
+  contiguous suffixes. A full leaf splits in two, and a full superblock too.
+
+`insert(i, y, t)` follows the new element down as in §7: at level `k` it goes
+to position `p`, then to `start_c + rank_c(p)` at level `k − 1`, inserting one
+symbol per level. `erase(i)` follows `i` down and removes it the same way.
+
+The weights have to live inside the leaves, because an insert moves every
+later weight of the level, and a static SEGTREE cannot insert in the middle.
+So the second template argument is only used for its monoid: `SEGTREE::MX`
+if it has one (any SEGTREE of §9, so code written for the static matrix
+compiles unchanged), else the type itself as a commutative monoid.
+
+For a group (`Mono::inverse` exists, e.g. `Monoid_Add`), leaves, superblocks
+and the top all keep prefix products, so a range product is two lookups after
+the searches. Other monoids fold the leaf and superblock products in between
+(up to 64 at each step).
+
+| Member | Meaning |
+|---|---|
+| `insert(i, y, t = unit)` | `A[i..)` shifts right; `log` grows if `y ≥ 2^log` |
+| `erase(i)` | remove `A[i]` |
+| `set_value(i, y)`, `set_value(i, y, t)` | `A[i] = y`, weight kept / set to `t` (one pass) |
+| `get(i)`, `weight(i)`, `size()` | access |
+| `set`, `multiply`, `add(i, t)` | weight updates (`add` = `multiply`) |
+| everything in §14 for the uncompressed matrix | same meaning |
+
+`log` comes from the constructor (`−1`: from the initial values) and grows
+when a value `≥ 2^log` is inserted: one bit more per growth, adding a level
+(`O(n)`) every second time. Passing the final bound up front skips that. There
+is no compressed version: compressing values requires knowing them all in
+advance, and then the offline method of §10 (one point per `(i, value)`
+pair, with on/off weights) is faster.
+
+Cost: `log / 2` levels, each a search of `O(n / 3000 + 64)` sequential steps;
+a weighted update also does `O(64)` work per level. Rough timings,
+`n = q = 2·10^5`, `log = 30`, ARM:
+
+| Operation | Static | Dynamic |
+|---|---|---|
+| `kth` | 0.08 s | 0.19 s |
+| `prod` (weighted) | 0.08 s | 0.20 s |
+| `set_value`, counting / weighted (`Monoid_Add`) | — | 0.50 s / 0.88 s |
+
+`Dynamic_Bit_Vector<Mono = Monoid_Dummy>` is usable on its own:
+
+| Member | Meaning |
+|---|---|
+| `Dynamic_Bit_Vector<> V(n)` / `V(n, f)` | `n` zeros / `f(i)` = bit, or `{bit, weight}` |
+| `insert(i, b, t = unit)` | returns the 1s in `[0, i)` |
+| `erase(i)` | returns `{1s in [0, i), bit i}` |
+| `V[i]`, `get(i)`, `set(i, b = true)`, `reset(i)` | access / overwrite a bit |
+| `count_prefix(k, f = 1)`, `count(L, R, f = 1)`, `count_all(f = 1)` | rank, as `Bit_Vector` |
+| `count_prefix_pair(k1, k2)`, `access_rank(i)` | two ranks / `{1s in [0, i), bit i}` |
+| `select(k, f = 1)` | position of the `k`-th `f` bit (0-indexed), `-1` if none |
+| `weight(i)`, `set_weight`, `multiply_weight(i, t)`, `prod(L, R)` | weights |
+| `size()`, `to_string()` | |
+
+It is `Dynamic_Symbol_Vector<Mono, 1>` behind the bit interface; the 2-bit
+version (`rank(p, c)`, `rank_all(p)`, `access_rank(i)` = `{rank of its symbol,
+symbol}`, `select(k, c)`, `set_symbol(i, c)`, `count_all(c)`, plus the same
+insert / erase / weight members) is what the wavelet matrix uses. Every
+operation is a search of `O(n / 3000 + 64)` sequential steps, plus `O(64)` per
+weighted insert / erase / weight change. `prefix_prod(k)` and
+`prefix_prod_pair(k1, k2)` work for any monoid.
+
+---
+
+## 14. Reference: `Wavelet_Matrix`
 
 | Member | Meaning |
 |---|---|
 | `Wavelet_Matrix<Y, compress> WM(A)` | counting only |
 | `Wavelet_Matrix<Y, compress, SEGTREE> WM(n, f)` | `f(i) = {A[i], weight}`; uncompressed also takes `log` |
-| `kth(L, R, k)`, `median<upper>(L, R)` | order statistics |
+| `kth(L, R, k)`, `kth_largest(L, R, k)`, `median<upper>(L, R)` | order statistics (0-indexed) |
 | `prefix_count`, `count` | points in `[L, R) × [−∞, y)` / `[y1, y2)` |
 | `prefix_prod`, `prod`, `prod_all` | weight products |
 | `prefix_count_and_prod`, `count_and_prod` | both at once |
 | `kth_value_and_prod(L, R, k)`, `prod_index_range(L, R, k1, k2)` | weights by rank |
 | `next(L, R, y)`, `prev(L, R, y)` | nearest value `≥ y` / `≤ y`, `±INF` if none |
 | `set`, `multiply`, `add(i, x)` | weight updates |
-| `max_right(L, R, check)`, `max_right_many(LR, check)`, `min_left_many(LR, check)` | binary search on `y` (uncompressed) |
+| `max_right(L, R, check)`, `max_right_many(LR, check)`, `min_left(L, R, check)`, `min_left_many(LR, check)` | binary search on `y` (uncompressed) |
 | `key`, `wm` | compressed: sorted distinct values and the inner matrix on ranks |
 | `n`, `log`, `mid`, `bv`, `seg`, `get_subtree`, `work_prefix`, `work_range`, `work_point` | uncompressed internals |
 

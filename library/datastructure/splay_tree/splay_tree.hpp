@@ -1,52 +1,55 @@
 #ifndef AJAY_SPLAY_TREE
 #define AJAY_SPLAY_TREE
 
+#include "library/datastructure/node_pool.hpp"
+#include "library/util/pop.hpp"
+
 namespace mitsuha {
 // Source: https://github.com/maspypy/library/blob/main/ds/splaytree/splaytree.hpp
 /*
-If prod is calculated correctly in update, 
-then prod does not necessarily have to be op(lprod, x, rprod).
+Implicit-key splay tree over a Node type (see splay_tree_basic / monoid / ...).
+Node must provide: p, l, r, size, x, new_node(np, x), update(), push(), get(),
+and as needed set / multiply / apply / reverse / prod / Monoid_X.
+If update() computes prod correctly, prod need not be op(lprod, x, rprod).
+Nodes come from a growable Node_Pool; all loops are iterative (no recursion depth).
 */
-
-// Node Define and use a separate type.
 template <typename Node>
 struct SplayTree {
-    Node *pool;
-    const int NODES;
-    int pid;
+    Node_Pool<Node> pool;
     using np = Node *;
     using X = typename Node::value_type;
     using A = typename Node::operator_type;
-    vector<np> FREE;
 
-    SplayTree(int NODES) : NODES(NODES), pid(0) { pool = new Node[NODES]; }
-    ~SplayTree() { delete[] pool; }
+    vector<np> buf;
+
+    SplayTree() {}
+    // the pool grows on demand; the size hint is ignored
+    explicit SplayTree(int) {}
 
     void free_subtree(np c) {
         if (!c) return;
-        auto dfs = [&](auto &dfs, np c) -> void {
-            if (c->l) dfs(dfs, c->l);
-            if (c->r) dfs(dfs, c->r);
-            FREE.emplace_back(c);
-        };
-        dfs(dfs, c);
+        buf.clear();
+        buf.emplace_back(c);
+        while (len(buf)) {
+            auto c = POP(buf);
+            if (c->l) buf.emplace_back(c->l);
+            if (c->r) buf.emplace_back(c->r);
+            c->p = c->l = c->r = nullptr;
+            pool.destroy(c);
+        }
     }
 
-    void reset() {
-        pid = 0;
-        FREE.clear();
-    }
+    void reset() { pool.reset(); }
 
     np new_root() { return nullptr; }
 
     np new_node(const X &x) {
-        assert(!FREE.empty() || pid < NODES);
-        np n = (FREE.empty() ? &(pool[pid++]) : FREE.back());
-        if (not FREE.empty()) FREE.pop_back();
+        np n = pool.create();
         Node::new_node(n, x);
         return n;
     }
 
+    // balanced tree of dat in O(N)
     np new_node(const vector<X> &dat) {
         auto dfs = [&](auto &dfs, int l, int r) -> np {
             if (l == r) return nullptr;
@@ -70,7 +73,7 @@ struct SplayTree {
         if (!l_root) return r_root;
         if (!r_root) return l_root;
         assert((!l_root->p) && (!r_root->p));
-        splay_kth(r_root, 0); // Since it was splayed, it’s propagated.
+        splay_kth(r_root, 0); // splayed, so already pushed
         r_root->l = l_root;
         l_root->p = r_root;
         r_root->update();
@@ -102,9 +105,14 @@ struct SplayTree {
         return {a, b, c, d};
     }
 
-    // Create and return a node corresponding to the subtree for the interval [l, r).
-    // Since this node will not be the root, after referencing this node, 
-    // you should immediately splay it to bring it to the root.
+    // root (already splayed) -> (left subtree, root alone, right subtree)
+    tuple<np, np, np> split_L_root_R(np root) {
+        unsigned int s = (root->l ? root->l->size : 0);
+        return split3(root, s, s + 1);
+    }
+
+    // Makes root point at a node whose subtree is exactly [l, r).
+    // That node is not the tree root: read it, then splay it right away.
     void goto_between(np &root, unsigned int l, unsigned int r) {
         if (l == 0 && r == root->size) return;
         if (l == 0) {
@@ -130,14 +138,19 @@ struct SplayTree {
 
     vector<X> get_all(const np &root) {
         vector<X> res;
-        auto dfs = [&](auto &dfs, np root) -> void {
-            if (!root) return;
-            root->prop();
-            dfs(dfs, root->l);
-            res.emplace_back(root->get());
-            dfs(dfs, root->r);
-        };
-        dfs(dfs, root);
+        if (root) res.reserve(root->size);
+        buf.clear();
+        np c = root;
+        while (c || len(buf)) {
+            while (c) {
+                c->push();
+                buf.emplace_back(c);
+                c = c->l;
+            }
+            c = POP(buf);
+            res.emplace_back(c->get());
+            c = c->r;
+        }
         return res;
     }
 
@@ -202,7 +215,7 @@ struct SplayTree {
     }
 
     void rotate(Node *n) {
-        // Move n closer to the root. Perform prop and update outside of the rotate.
+        // move n one step up; push / update are done by the caller
         Node *pp, *p, *c;
         p = n->p;
         pp = p->p;
@@ -222,21 +235,19 @@ struct SplayTree {
         if (c) c->p = p;
     }
 
-    void prop_from_root(np c) {
-        if (!c->p) {
-            c->prop();
-            return;
-        }
-        prop_from_root(c->p);
-        c->prop();
+    // push the lazy tags on the path root -> c, top down
+    void push_from_root(np c) {
+        buf.clear();
+        while (c->p) buf.emplace_back(c), c = c->p;
+        c->push();
+        Frr(i, len(buf)) buf[i]->push();
     }
 
-    void splay(Node *me, bool prop_from_root_done) {
-        // It is assumed that the ancestors of me (excluding me itself) have already been propagated when this is called.
-        // In particular, when the splay operation is finished, me will be updated and propagated
-        if (!prop_from_root_done)
-            prop_from_root(me);
-        me->prop();
+    void splay(Node *me, bool push_from_root_done) {
+        // push_from_root_done: every proper ancestor of me is already pushed.
+        // Afterwards me is the root, pushed and updated.
+        if (!push_from_root_done) push_from_root(me);
+        me->push();
         while (me->p) {
             np p = me->p;
             np pp = p->p;
@@ -250,27 +261,27 @@ struct SplayTree {
             if (!same) rotate(me), rotate(me);
             pp->update(), p->update();
         }
-        // Only the update of me is needed at the end.
+        // me only needs updating once, at the end
         me->update();
     }
 
     void splay_kth(np &root, unsigned int k) {
         assert(0 <= k && k < (root->size));
         while (1) {
-            root->prop();
-            unsigned int sl = (root->l ? root->l->size : 0);
-            if (k == sl) break;
-            if (k < sl)
-                root = root->l;
+            root->push();
+            unsigned int s1 = (root->l ? root->l->size : 0);
+            unsigned int s2 = (root->size) - (root->r ? root->r->size : 0);
+            if (k < s1) root = root->l;
+            else if (k < s2) { break; }
             else {
-                k -= sl + 1;
+                k -= s2;
                 root = root->r;
             }
         }
         splay(root, true);
     }
 
-    // check(x), Split in such a way that the entire left subtree satisfies the check.
+    // check(x): split so that every node of the left part satisfies check
     template <typename F>
     pair<np, np> split_max_right(np root, F check) {
         if (!root) return {nullptr, nullptr};
@@ -289,7 +300,7 @@ struct SplayTree {
         return {c, right};
     }
 
-    // check(x, cnt), Split in such a way that the entire left subtree satisfies the check.
+    // check(x, cnt), cnt = 1-indexed position of x: every node of the left part satisfies it
     template <typename F>
     pair<np, np> split_max_right_cnt(np root, F check) {
         if (!root) return {nullptr, nullptr};
@@ -308,7 +319,7 @@ struct SplayTree {
         return {c, right};
     }
 
-    // Split in such a way that the product of the entire left subtree satisfies the check
+    // check(prod): the prod of every prefix of the left part satisfies check
     template <typename F>
     pair<np, np> split_max_right_prod(np root, F check) {
         if (!root) return {nullptr, nullptr};
@@ -327,13 +338,33 @@ struct SplayTree {
         return {c, right};
     }
 
+    // (not in maspy) mirror of split_max_right_prod:
+    // right part = longest suffix such that check(prod of every suffix of it) holds
+    template <typename F>
+    pair<np, np> split_min_left_prod(np root, F check) {
+        if (!root) return {nullptr, nullptr};
+        assert(!root->p);
+        np c = find_min_left_prod(root, check);
+        if (!c) {
+            splay(root, true);
+            return {root, nullptr};
+        }
+        splay(c, true);
+        np left = c->l;
+        if (!left) return {nullptr, c};
+        left->p = nullptr;
+        c->l = nullptr;
+        c->update();
+        return {left, c};
+    }
+
+    // last node (in order) on the search path with check(x); the last visited node is splayed
     template <typename F>
     np find_max_right(np root, const F &check) {
-        // Last found ok point, last searched point
         np last_ok = nullptr, last = nullptr;
         while (root) {
             last = root;
-            root->prop();
+            root->push();
             if (check(root->x)) {
                 last_ok = root;
                 root = root->r;
@@ -347,16 +378,15 @@ struct SplayTree {
 
     template <typename F>
     np find_max_right_cnt(np root, const F &check) {
-        // The last found ok point, the last point that was explored.
         np last_ok = nullptr, last = nullptr;
         long long n = 0;
         while (root) {
             last = root;
-            root->prop();
-            long long ns = (root->l ? root->l->size : 0);
-            if (check(root->x, n + ns + 1)) {
+            root->push();
+            long long k = (root->size) - (root->r ? root->r->size : 0);
+            if (check(root->x, n + k)) {
                 last_ok = root;
-                n += ns + 1;
+                n += k;
                 root = root->r;
             } else {
                 root = root->l;
@@ -370,11 +400,10 @@ struct SplayTree {
     np find_max_right_prod(np root, const F &check) {
         using Mono = typename Node::Monoid_X;
         X prod = Mono::unit();
-        // The last found ok point, the last point that was searched
         np last_ok = nullptr, last = nullptr;
         while (root) {
             last = root;
-            root->prop();
+            root->push();
             np tmp = root->r;
             root->r = nullptr;
             root->update();
@@ -387,6 +416,33 @@ struct SplayTree {
                 root = root->r;
             } else {
                 root = root->l;
+            }
+        }
+        splay(last, true);
+        return last_ok;
+    }
+
+    // (not in maspy) first node of the longest suffix whose suffix products all satisfy check
+    template <typename F>
+    np find_min_left_prod(np root, const F &check) {
+        using Mono = typename Node::Monoid_X;
+        X prod = Mono::unit();
+        np last_ok = nullptr, last = nullptr;
+        while (root) {
+            last = root;
+            root->push();
+            np tmp = root->l;
+            root->l = nullptr;
+            root->update();
+            X rprod = Mono::op(root->prod, prod);
+            root->l = tmp;
+            root->update();
+            if (check(rprod)) {
+                prod = rprod;
+                last_ok = root;
+                root = root->l;
+            } else {
+                root = root->r;
             }
         }
         splay(last, true);

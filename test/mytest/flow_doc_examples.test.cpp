@@ -8,7 +8,7 @@
 #include "library/flow/maxflow.hpp"
 #include "library/flow/maxflow_with_lowerbound.hpp"
 #include "library/flow/gomory_hu_tree.hpp"
-#include "library/flow/bipartite.hpp"
+#include "library/flow/bipartite_matching.hpp"
 #include "library/flow/rank_maximal_bipartite_matching.hpp"
 #include "library/flow/mincostflow.hpp"
 #include "library/flow/bflow.hpp"
@@ -178,7 +178,7 @@ void chapter6() {
     Graph<int, 0> G(8);
     for (auto [a, b]: vector<pair<int, int>>{{0, 4}, {0, 5}, {1, 4}, {2, 5}, {2, 6}, {2, 7}, {3, 5}}) G.add(a, b);
     G.build();
-    BipartiteMatching<decltype(G)> B(G);
+    Bipartite_Matching<decltype(G)> B(G);
     assert(B.matching() == (vector<pair<int, int>>{{0, 4}, {2, 6}, {3, 5}}));
     assert(B.vertex_cover() == vector<int>({2, 4, 5}));
     assert(B.independent_set() == vector<int>({0, 1, 3, 6, 7}));
@@ -201,7 +201,7 @@ void chapter6() {
             X.add(a, b), es.emplace_back(a, b);
         }
         X.build();
-        BipartiteMatching<decltype(X)> M(X);
+        Bipartite_Matching<decltype(X)> M(X);
         int mx = len(M.matching());
         vector<int> in_some(m), in_every(m, 1), always(n1 + n2, 1);
         For(mask, 1 << m) {

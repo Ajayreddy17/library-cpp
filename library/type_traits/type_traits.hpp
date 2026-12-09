@@ -13,6 +13,10 @@ namespace mitsuha {
     template <typename ReturnType, typename Callable, typename ...Args>
     using is_same_as_invoke_result = std::is_same<std::invoke_result_t<Callable, Args...>, ReturnType>;
 
+    template <typename T, typename = void> struct is_eq_comparable : std::false_type {};
+    template <typename T>
+    struct is_eq_comparable<T, std::void_t<decltype(std::declval<const T&>() == std::declval<const T&>())>> : std::true_type {};
+
     template <typename T, typename = void> struct rec_value_type { using type = T; };
     template <typename T> struct rec_value_type<T, std::void_t<typename T::value_type>> {
         using type = typename rec_value_type<typename T::value_type>::type;

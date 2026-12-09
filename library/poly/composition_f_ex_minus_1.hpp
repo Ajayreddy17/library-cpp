@@ -8,7 +8,7 @@ namespace mitsuha{
 // Source: https://github.com/maspypy/library/blob/main/poly/composition_f_ex_minus_1.hpp
 
 
-// f(1-e^x)
+// f(e^x-1)
 template <typename mint>
 vector<mint> composition_f_ex_minus_1(vector<mint> f) {
     f = poly_taylor_shift<mint>(f, -1);

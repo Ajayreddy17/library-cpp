@@ -48,12 +48,14 @@ struct modint_64bit {
     T operator/(const T& p) const { return modint_64bit(*this) /= p; }
     bool operator==(const T& p) const { return val == p.val; }
     bool operator!=(const T& p) const { return val != p.val; }
+    // requires gcd(val, mod) = 1
     T inverse() const {
         long long a = val, b = mod, u = 1, v = 0, t;
         while (b > 0) {
             t = a / b;
             swap(a -= t * b, b), swap(u -= t * v, v);
         }
+        assert(a == 1 && "inverse: gcd(val, mod) != 1");
         return modint_64bit(u);
     }
     T pow(long long n) const {
